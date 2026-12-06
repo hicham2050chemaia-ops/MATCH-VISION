@@ -1,11 +1,10 @@
-
 name: Build MATCH VISION APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'MATCH-VISION-Android-Source*.zip'
+      - 'MATCH-VISION-Android-Source-V2.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -34,12 +33,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Extract Android project (V2 only)
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name 'MATCH-VISION-Android-Source*.zip' | head -n 1)
-          test -n "$ZIP_FILE"
+          ZIP_FILE="MATCH-VISION-Android-Source-V2.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: $ZIP_FILE not found in repo root. Files present:"
+            ls -la
+            exit 1
+          fi
+          rm -rf source
           unzip -o "$ZIP_FILE" -d source
           cp -R source/. .
+          echo "Using $ZIP_FILE"
+          grep -c "predictions?fixture" app/src/main/java/com/matchvision/app/MainActivity.java
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
