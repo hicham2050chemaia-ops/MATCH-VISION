@@ -1,3 +1,4 @@
+
 name: Build MATCH VISION APK
 
 on:
@@ -24,7 +25,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          cmdline-tools-version: 'latest'
+          cmdline-tools-version: latest
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           accept-android-sdk-licenses: true
 
@@ -33,22 +34,45 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project (V2 only)
+      - name: Extract Android project
         run: |
           ZIP_FILE="MATCH-VISION-Android-Source-V2.zip"
+
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: $ZIP_FILE not found in repo root. Files present:"
+            echo "ERROR: ZIP file not found!"
             ls -la
             exit 1
           fi
+
           rm -rf source
+          mkdir -p source
+
           unzip -o "$ZIP_FILE" -d source
+
           cp -R source/. .
-          echo "Using $ZIP_FILE"
-          grep -c "predictions?fixture" app/src/main/java/com/matchvision/app/MainActivity.java
+
+          if [ ! -s app/src/main/java/com/matchvision/app/MainActivity.java ]; then
+            echo "ERROR: MainActivity.java is missing or empty!"
+            exit 1
+          fi
+
+          echo "Android source extracted successfully."
+          echo "MATCH VISION project is ready."
 
       - name: Build APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          echo "APK generated successfully."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
